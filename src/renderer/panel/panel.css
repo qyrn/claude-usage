@@ -41,6 +41,7 @@ body {
 }
 
 #panel {
+  width: 320px;
   padding: 14px 16px 12px;
   border: 1px solid var(--rule);
 }

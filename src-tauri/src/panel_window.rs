@@ -96,7 +96,10 @@ pub fn set_content_height(app: &AppHandle, height: f64) {
         return;
     };
     let clamped_height = height.ceil().clamp(MIN_PANEL_HEIGHT, MAX_PANEL_HEIGHT);
-    let _ = window.set_size(LogicalSize::new(PANEL_WIDTH, clamped_height));
+    let size = LogicalSize::new(PANEL_WIDTH, clamped_height);
+    let _ = window.set_min_size(Some(size));
+    let _ = window.set_max_size(Some(size));
+    let _ = window.set_size(size);
     let anchor = app.state::<PanelState>().with(|placement| placement.anchor);
     position_near(app, &window, anchor);
     if !window.is_visible().unwrap_or(true) {

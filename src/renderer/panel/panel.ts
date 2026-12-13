@@ -25,7 +25,7 @@ const oneMinuteMs = 60_000
 const oneDayMs = 24 * 60 * oneMinuteMs
 
 let currentState: UsageState | null = null
-let reportedContentHeight = 0
+let reportedHeight = 0
 
 function describeReset(resetsAt: string | null): string {
   if (!resetsAt) return 'pas de reset prévu'
@@ -117,12 +117,7 @@ function render(): void {
   const spend = snapshot?.extraSpend
   extraSpend.textContent = spend ? `Extra dépensé : ${formatMoney(spend.amount, spend.currency)}` : ''
   updatedAt.textContent = snapshot ? describeUpdatedAt(snapshot.fetchedAt) : ''
-
-  const contentHeight = panel.getBoundingClientRect().height
-  if (contentHeight !== reportedContentHeight) {
-    reportedContentHeight = contentHeight
-    reportContentHeight(contentHeight)
-  }
+  reportPanelHeight()
 }
 
 function showState(state: UsageState): void {
@@ -130,6 +125,14 @@ function showState(state: UsageState): void {
   render()
 }
 
+function reportPanelHeight(): void {
+  const height = panel.getBoundingClientRect().height
+  if (height === reportedHeight) return
+  reportedHeight = height
+  reportContentHeight(height)
+}
+
+new ResizeObserver(reportPanelHeight).observe(panel)
 onUsageState(showState)
 refreshButton.addEventListener('click', refreshUsage)
 setInterval(render, 30_000)
