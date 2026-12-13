@@ -1,6 +1,5 @@
-import { usageLevelFor, type UsageLimit, type UsageState } from './usage'
+import { usageLevelFor, type DailyBudget, type UsageLimit, type UsageState } from './usage'
 import { onUsageState, refreshUsage, reportContentHeight, requestUsageState } from './usageApi'
-import { weeklyPaceOf, type WeeklyPace } from './weeklyPace'
 
 function requireElement<T extends HTMLElement>(id: string, type: new () => T): T {
   const element = document.getElementById(id)
@@ -54,21 +53,24 @@ function createElement(tag: string, className: string, text = ''): HTMLElement {
   return element
 }
 
-function renderPaceMarker(pace: WeeklyPace): HTMLElement {
-  const marker = createElement('div', 'limit-pace')
-  marker.style.left = `${pace.evenPacePercent}%`
-  marker.title = `Rythme régulier : ${Math.round(pace.evenPacePercent)} %`
+function renderDailyMarker(budget: DailyBudget): HTMLElement {
+  const marker = createElement('div', 'limit-daily-limit')
+  marker.style.left = `${budget.ceilingPercent}%`
+  marker.title = `Limite du jour : ${Math.round(budget.ceilingPercent)} %`
   return marker
 }
 
-function renderDailyBudget(pace: WeeklyPace): HTMLElement {
-  const budget = createElement(
-    'span',
-    'limit-budget',
-    `max ${Math.floor(pace.dailyBudgetPercent)} % par jour`
-  )
-  budget.dataset.aheadOfPace = String(pace.isAheadOfPace)
-  return budget
+function describeDailyBudget(percent: number, budget: DailyBudget): string {
+  const leftToday = budget.ceilingPercent - percent
+  if (leftToday < 0) return `${Math.ceil(-leftToday)} % de trop aujourd'hui`
+  if (leftToday < 1) return 'limite du jour atteinte'
+  return `encore ${Math.floor(leftToday)} % d'ici ${clockFormat.format(new Date(budget.dayEndsAt))}`
+}
+
+function renderDailyBudget(percent: number, budget: DailyBudget): HTMLElement {
+  const text = createElement('span', 'limit-budget', describeDailyBudget(percent, budget))
+  text.dataset.overBudget = String(percent > budget.ceilingPercent)
+  return text
 }
 
 function renderLimit(limit: UsageLimit): HTMLLIElement {
@@ -89,10 +91,9 @@ function renderLimit(limit: UsageLimit): HTMLLIElement {
   const footer = createElement('div', 'limit-reset')
   footer.append(createElement('span', '', describeReset(limit.resetsAt)))
 
-  const pace = weeklyPaceOf(limit, Date.now())
-  if (pace) {
-    track.append(renderPaceMarker(pace))
-    if (limit.percent < 100) footer.append(renderDailyBudget(pace))
+  if (limit.dailyBudget && limit.percent < 100) {
+    track.append(renderDailyMarker(limit.dailyBudget))
+    footer.append(renderDailyBudget(limit.percent, limit.dailyBudget))
   }
 
   item.append(heading, track, footer)

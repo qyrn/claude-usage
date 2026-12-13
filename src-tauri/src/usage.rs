@@ -7,6 +7,7 @@ pub struct UsageLimit {
     pub label: String,
     pub percent: f64,
     pub resets_at: Option<String>,
+    pub daily_budget: Option<crate::daily_budget::DailyBudget>,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]

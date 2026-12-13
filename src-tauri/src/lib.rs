@@ -1,7 +1,9 @@
 mod autostart;
 mod credentials;
+mod daily_budget;
 mod memory;
 mod panel_window;
+mod timestamp;
 #[cfg(target_os = "linux")]
 #[path = "tray_linux.rs"]
 mod tray;
@@ -15,6 +17,7 @@ mod usage;
 mod usage_client;
 mod usage_monitor;
 
+use daily_budget::DailyBudgetTracker;
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, RunEvent, State};
 use tray::TrayController;
@@ -159,8 +162,15 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     });
 
     let state_handle = app.clone();
-    let usage_monitor =
-        UsageMonitor::new(Box::new(move |state| present_state(&state_handle, state)));
+    let daily_budget_store = app
+        .path()
+        .app_data_dir()
+        .ok()
+        .map(|dir| dir.join("daily-budget.json"));
+    let usage_monitor = UsageMonitor::new(
+        Box::new(move |state| present_state(&state_handle, state)),
+        DailyBudgetTracker::load(daily_budget_store),
+    );
     app.manage(usage_monitor.clone());
     tauri::async_runtime::spawn(usage_monitor.run());
     Ok(())

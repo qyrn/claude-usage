@@ -1,8 +1,14 @@
+export interface DailyBudget {
+  ceilingPercent: number
+  dayEndsAt: string
+}
+
 export interface UsageLimit {
   kind: string
   label: string
   percent: number
   resetsAt: string | null
+  dailyBudget: DailyBudget | null
 }
 
 export interface ExtraSpend {

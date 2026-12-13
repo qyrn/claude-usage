@@ -121,7 +121,7 @@ body {
   background: var(--level-color);
 }
 
-.limit-pace {
+.limit-daily-limit {
   position: absolute;
   top: -3px;
   width: 2px;
@@ -144,7 +144,7 @@ body {
   white-space: nowrap;
 }
 
-.limit-budget[data-ahead-of-pace='true'] {
+.limit-budget[data-over-budget='true'] {
   color: var(--warning);
 }
 

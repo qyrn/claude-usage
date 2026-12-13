@@ -1,4 +1,5 @@
 use crate::credentials::read_access_token;
+use crate::daily_budget::DailyBudgetTracker;
 use crate::usage::{UsageErrorKind, UsageState};
 use crate::usage_client::fetch_usage;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -24,19 +25,21 @@ struct MonitorData {
 
 pub struct UsageMonitor {
     data: Mutex<MonitorData>,
+    daily_budget: Mutex<DailyBudgetTracker>,
     refresh_lock: tokio::sync::Mutex<()>,
     schedule_changed: Notify,
     on_change: StateListener,
 }
 
 impl UsageMonitor {
-    pub fn new(on_change: StateListener) -> Arc<Self> {
+    pub fn new(on_change: StateListener, daily_budget: DailyBudgetTracker) -> Arc<Self> {
         Arc::new(Self {
             data: Mutex::new(MonitorData {
                 state: UsageState::default(),
                 consecutive_rate_limits: 0,
                 next_attempt_at: SystemTime::now(),
             }),
+            daily_budget: Mutex::new(daily_budget),
             refresh_lock: tokio::sync::Mutex::new(()),
             schedule_changed: Notify::new(),
             on_change,
@@ -72,10 +75,16 @@ impl UsageMonitor {
             return;
         };
         self.update(|data| data.state.is_refreshing = true);
-        let result = match read_access_token().await {
+        let mut result = match read_access_token().await {
             Ok(token) => fetch_usage(&token).await,
             Err(error) => Err(error),
         };
+        if let Ok(snapshot) = &mut result {
+            self.daily_budget
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .annotate(&mut snapshot.limits, snapshot.fetched_at_time);
+        }
         self.update(|data| {
             data.state.is_refreshing = false;
             match result {
