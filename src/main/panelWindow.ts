@@ -1,9 +1,10 @@
-import { app, BrowserWindow, screen, type Rectangle } from 'electron'
+import { app, BrowserWindow, screen, type Point, type Rectangle } from 'electron'
 import { join } from 'node:path'
 
 const panelWidth = 320
 const edgeGap = 10
 const reopenGuardMs = 250
+const assumedTaskbarHeight = 48
 
 export interface PanelWindow {
   window: BrowserWindow
@@ -11,15 +12,31 @@ export interface PanelWindow {
   setContentHeight: (height: number) => void
 }
 
+function hasUsableBounds(bounds: Rectangle): boolean {
+  return bounds.width > 0 && bounds.height > 0
+}
+
+function anchorPointFor(trayBounds: Rectangle): Point {
+  if (hasUsableBounds(trayBounds)) {
+    return { x: trayBounds.x + trayBounds.width / 2, y: trayBounds.y + trayBounds.height / 2 }
+  }
+  const { bounds, workArea } = screen.getPrimaryDisplay()
+  const taskbarReserve = workArea.height === bounds.height ? assumedTaskbarHeight : 0
+  return { x: workArea.x + workArea.width, y: workArea.y + workArea.height - taskbarReserve }
+}
+
 function positionNear(window: BrowserWindow, trayBounds: Rectangle): void {
   const [, height = 0] = window.getSize()
-  const trayCenter = { x: trayBounds.x + trayBounds.width / 2, y: trayBounds.y + trayBounds.height / 2 }
-  const { workArea } = screen.getDisplayNearestPoint(trayCenter)
+  const anchor = anchorPointFor(trayBounds)
+  const display = screen.getDisplayNearestPoint(anchor)
+  const workArea = hasUsableBounds(trayBounds)
+    ? display.workArea
+    : { ...display.workArea, height: anchor.y - display.workArea.y }
   const x = Math.min(
-    Math.max(Math.round(trayCenter.x - panelWidth / 2), workArea.x + edgeGap),
+    Math.max(Math.round(anchor.x - panelWidth / 2), workArea.x + edgeGap),
     workArea.x + workArea.width - panelWidth - edgeGap
   )
-  const taskbarAtBottom = trayCenter.y > workArea.y + workArea.height / 2
+  const taskbarAtBottom = anchor.y > workArea.y + workArea.height / 2
   const y = taskbarAtBottom ? workArea.y + workArea.height - height - edgeGap : workArea.y + edgeGap
   window.setPosition(x, y)
 }

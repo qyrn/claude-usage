@@ -72,6 +72,10 @@ function registerIpc(): void {
   })
 }
 
+if (process.platform === 'linux' && process.env.XDG_SESSION_TYPE === 'wayland') {
+  app.commandLine.appendSwitch('ozone-platform', 'x11')
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
