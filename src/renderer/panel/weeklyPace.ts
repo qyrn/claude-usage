@@ -1,4 +1,4 @@
-import type { UsageLimit } from '../../shared/usage'
+import type { UsageLimit } from './usage'
 
 const oneDayMs = 24 * 60 * 60_000
 const weeklyWindowMs = 7 * oneDayMs

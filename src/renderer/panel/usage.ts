@@ -29,24 +29,6 @@ export interface UsageState {
   isRefreshing: boolean
 }
 
-export interface UsageApi {
-  onState: (listener: (state: UsageState) => void) => void
-  requestState: () => void
-  refresh: () => void
-  reportContentHeight: (height: number) => void
-}
-
-export const IpcChannel = {
-  state: 'usage:state',
-  requestState: 'usage:request-state',
-  refresh: 'usage:refresh',
-  contentHeight: 'panel:content-height'
-} as const
-
-export function sessionLimitOf(snapshot: UsageSnapshot): UsageLimit | undefined {
-  return snapshot.limits.find((limit) => limit.kind === 'session')
-}
-
 export type UsageLevel = 'normal' | 'warning' | 'critical'
 
 export function usageLevelFor(percent: number): UsageLevel {

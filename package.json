@@ -1,66 +1,41 @@
 {
   "name": "claude-usage",
-  "version": "1.0.2",
-  "description": "Tray icon showing Claude plan usage on Windows",
+  "version": "2.0.0",
+  "description": "Tray icon showing Claude plan usage",
   "author": "qyrn",
   "license": "MIT",
   "private": true,
-  "main": "./out/main/index.js",
   "scripts": {
-    "dev": "electron-vite dev",
-    "build": "electron-vite build",
-    "build:win": "electron-vite build && electron-builder --win",
-    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "lint": "eslint .",
-    "format": "prettier --write .",
-    "icon": "node scripts/build-icon.mts"
+    "dev": "tauri dev",
+    "dev:web": "vite",
+    "build": "tauri build",
+    "build:web": "vite build",
+    "build:linux": "tauri build --no-bundle",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings",
+    "test": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "format": "prettier --write . && cargo fmt --manifest-path src-tauri/Cargo.toml",
+    "icon": "tauri icon resources/icon.svg -o src-tauri/icons && rm -rf src-tauri/icons/android src-tauri/icons/ios src-tauri/icons/Square*.png src-tauri/icons/StoreLogo.png src-tauri/icons/64x64.png src-tauri/icons/icon.icns"
   },
   "packageManager": "pnpm@10.23.0",
   "pnpm": {
     "onlyBuiltDependencies": [
-      "electron",
       "esbuild"
     ]
   },
-  "build": {
-    "appId": "dev.qyrn.claude-usage",
-    "productName": "Claude Usage",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "out/**/*"
-    ],
-    "win": {
-      "target": [
-        "nsis"
-      ],
-      "icon": "resources/icon.ico"
-    },
-    "nsis": {
-      "artifactName": "claude-usage-setup-${version}.${ext}"
-    },
-    "publish": {
-      "provider": "github",
-      "owner": "qyrn",
-      "repo": "claude-usage"
-    }
-  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@tauri-apps/cli": "2.13.1",
     "@types/node": "^26.6.2",
-    "electron": "^44.4.3",
-    "electron-builder": "^26.15.3",
-    "electron-vite": "^5.0.0",
     "eslint": "^10.11.0",
     "globals": "^17.12.0",
     "prettier": "^3.9.8",
-    "sharp": "^0.35.4",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.70.1",
     "vite": "^7.3.6"
   },
   "dependencies": {
-    "electron-updater": "^6.8.9"
-  }
+    "@tauri-apps/api": "2.13.0"
+  },
+  "type": "module"
 }

@@ -1,11 +1,6 @@
-import { usageLevelFor, type UsageApi, type UsageLimit, type UsageState } from '../../shared/usage'
+import { usageLevelFor, type UsageLimit, type UsageState } from './usage'
+import { onUsageState, refreshUsage, reportContentHeight, requestUsageState } from './usageApi'
 import { weeklyPaceOf, type WeeklyPace } from './weeklyPace'
-
-declare global {
-  interface Window {
-    usageApi: UsageApi
-  }
-}
 
 function requireElement<T extends HTMLElement>(id: string, type: new () => T): T {
   const element = document.getElementById(id)
@@ -126,19 +121,16 @@ function render(): void {
   const contentHeight = panel.getBoundingClientRect().height
   if (contentHeight !== reportedContentHeight) {
     reportedContentHeight = contentHeight
-    window.usageApi.reportContentHeight(contentHeight)
+    reportContentHeight(contentHeight)
   }
 }
 
-window.usageApi.onState((state) => {
+function showState(state: UsageState): void {
   currentState = state
   render()
-})
-refreshButton.addEventListener('click', () => window.usageApi.refresh())
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) render()
-})
-setInterval(() => {
-  if (!document.hidden) render()
-}, 30_000)
-window.usageApi.requestState()
+}
+
+onUsageState(showState)
+refreshButton.addEventListener('click', refreshUsage)
+setInterval(render, 30_000)
+void requestUsageState().then(showState)
