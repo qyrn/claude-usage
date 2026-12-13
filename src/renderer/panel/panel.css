@@ -143,6 +143,10 @@ body {
   white-space: nowrap;
 }
 
+.limit-budget[data-ahead-of-pace='true'] {
+  color: var(--warning);
+}
+
 [data-level='normal'] {
   --level-color: var(--normal);
 }

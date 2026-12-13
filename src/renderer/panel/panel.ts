@@ -1,4 +1,5 @@
 import { usageLevelFor, type UsageApi, type UsageLimit, type UsageState } from '../../shared/usage'
+import { weeklyPaceOf, type WeeklyPace } from './weeklyPace'
 
 declare global {
   interface Window {
@@ -27,7 +28,6 @@ const weekdayFormat = new Intl.DateTimeFormat('fr-FR', {
 })
 const oneMinuteMs = 60_000
 const oneDayMs = 24 * 60 * oneMinuteMs
-const weeklyWindowMs = 7 * oneDayMs
 
 let currentState: UsageState | null = null
 
@@ -44,21 +44,6 @@ function describeReset(resetsAt: string | null): string {
   return `reset dans ${remaining}, à ${clockFormat.format(resetDate)}`
 }
 
-function describeDailyBudget(limit: UsageLimit): string | null {
-  if (!limit.kind.startsWith('weekly') || !limit.resetsAt || limit.percent >= 100) return null
-  const remainingDays = (new Date(limit.resetsAt).getTime() - Date.now()) / oneDayMs
-  if (remainingDays <= 0) return null
-  const dailyBudget = (100 - limit.percent) / Math.max(1, remainingDays)
-  return `max ${Math.floor(dailyBudget)} % par jour`
-}
-
-function evenPacePercent(limit: UsageLimit): number | null {
-  if (!limit.kind.startsWith('weekly') || !limit.resetsAt) return null
-  const remainingMs = new Date(limit.resetsAt).getTime() - Date.now()
-  if (remainingMs <= 0 || remainingMs > weeklyWindowMs) return null
-  return (1 - remainingMs / weeklyWindowMs) * 100
-}
-
 function describeUpdatedAt(fetchedAt: string): string {
   const elapsedMinutes = Math.floor((Date.now() - new Date(fetchedAt).getTime()) / oneMinuteMs)
   if (elapsedMinutes < 1) return "mis à jour à l'instant"
@@ -71,6 +56,23 @@ function createElement(tag: string, className: string, text = ''): HTMLElement {
   element.className = className
   element.textContent = text
   return element
+}
+
+function renderPaceMarker(pace: WeeklyPace): HTMLElement {
+  const marker = createElement('div', 'limit-pace')
+  marker.style.left = `${pace.evenPacePercent}%`
+  marker.title = `Rythme régulier : ${Math.round(pace.evenPacePercent)} %`
+  return marker
+}
+
+function renderDailyBudget(pace: WeeklyPace): HTMLElement {
+  const budget = createElement(
+    'span',
+    'limit-budget',
+    `max ${Math.floor(pace.dailyBudgetPercent)} % par jour`
+  )
+  budget.dataset.aheadOfPace = String(pace.isAheadOfPace)
+  return budget
 }
 
 function renderLimit(limit: UsageLimit): HTMLLIElement {
@@ -87,18 +89,15 @@ function renderLimit(limit: UsageLimit): HTMLLIElement {
   const fill = createElement('div', 'limit-fill')
   fill.style.width = `${Math.min(100, Math.max(0, limit.percent))}%`
   track.append(fill)
-  const pacePercent = evenPacePercent(limit)
-  if (pacePercent !== null) {
-    const paceMarker = createElement('div', 'limit-pace')
-    paceMarker.style.left = `${pacePercent}%`
-    paceMarker.title = `Rythme régulier : ${Math.round(pacePercent)} %`
-    track.append(paceMarker)
-  }
 
   const footer = createElement('div', 'limit-reset')
   footer.append(createElement('span', '', describeReset(limit.resetsAt)))
-  const dailyBudget = describeDailyBudget(limit)
-  if (dailyBudget) footer.append(createElement('span', 'limit-budget', dailyBudget))
+
+  const pace = weeklyPaceOf(limit, Date.now())
+  if (pace) {
+    track.append(renderPaceMarker(pace))
+    if (limit.percent < 100) footer.append(renderDailyBudget(pace))
+  }
 
   item.append(heading, track, footer)
   return item
