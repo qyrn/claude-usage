@@ -43,6 +43,14 @@ function describeReset(resetsAt: string | null): string {
   return `reset dans ${remaining}, à ${clockFormat.format(resetDate)}`
 }
 
+function describeDailyBudget(limit: UsageLimit): string | null {
+  if (!limit.kind.startsWith('weekly') || !limit.resetsAt || limit.percent >= 100) return null
+  const remainingDays = (new Date(limit.resetsAt).getTime() - Date.now()) / oneDayMs
+  if (remainingDays <= 0) return null
+  const dailyBudget = (100 - limit.percent) / Math.max(1, remainingDays)
+  return `max ${Math.floor(dailyBudget)} % par jour`
+}
+
 function describeUpdatedAt(fetchedAt: string): string {
   const elapsedMinutes = Math.floor((Date.now() - new Date(fetchedAt).getTime()) / oneMinuteMs)
   if (elapsedMinutes < 1) return "mis à jour à l'instant"
@@ -72,7 +80,12 @@ function renderLimit(limit: UsageLimit): HTMLLIElement {
   fill.style.width = `${Math.min(100, Math.max(0, limit.percent))}%`
   track.append(fill)
 
-  item.append(heading, track, createElement('div', 'limit-reset', describeReset(limit.resetsAt)))
+  const footer = createElement('div', 'limit-reset')
+  footer.append(createElement('span', '', describeReset(limit.resetsAt)))
+  const dailyBudget = describeDailyBudget(limit)
+  if (dailyBudget) footer.append(createElement('span', 'limit-budget', dailyBudget))
+
+  item.append(heading, track, footer)
   return item
 }
 
