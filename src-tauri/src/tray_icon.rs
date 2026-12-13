@@ -10,17 +10,6 @@ pub struct IconPixels {
     pub rgba: Vec<u8>,
 }
 
-impl IconPixels {
-    pub fn argb(&self) -> Vec<u8> {
-        self.rgba
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .flat_map(|&[red, green, blue, alpha]| [alpha, red, green, blue])
-            .collect()
-    }
-}
-
 fn level_color(level: UsageLevel) -> [u8; 3] {
     match level {
         UsageLevel::Normal => [0xd9, 0x77, 0x57],
@@ -130,6 +119,5 @@ mod tests {
         let icon = render_tray_icon(Some(42.0), 2.0);
         assert_eq!(icon.size, 32);
         assert_eq!(icon.rgba.len(), 32 * 32 * 4);
-        assert_eq!(icon.argb().len(), icon.rgba.len());
     }
 }

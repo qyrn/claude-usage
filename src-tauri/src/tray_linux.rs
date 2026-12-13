@@ -79,7 +79,13 @@ fn to_ksni_icon(pixels: &IconPixels) -> ksni::Icon {
     ksni::Icon {
         width: size,
         height: size,
-        data: pixels.argb(),
+        data: pixels
+            .rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|&[red, green, blue, alpha]| [alpha, red, green, blue])
+            .collect(),
     }
 }
 
