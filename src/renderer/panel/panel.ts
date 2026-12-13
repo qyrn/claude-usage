@@ -64,7 +64,7 @@ function describeDailyBudget(percent: number, budget: DailyBudget): string {
   const leftToday = budget.ceilingPercent - percent
   if (leftToday < 0) return `${Math.ceil(-leftToday)} % de trop aujourd'hui`
   if (leftToday < 1) return 'limite du jour atteinte'
-  return `encore ${Math.floor(leftToday)} % d'ici ${clockFormat.format(new Date(budget.dayEndsAt))}`
+  return `il te reste ${Math.floor(leftToday)} % aujourd'hui`
 }
 
 function renderDailyBudget(percent: number, budget: DailyBudget): HTMLElement {

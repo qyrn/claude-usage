@@ -1,6 +1,5 @@
 export interface DailyBudget {
   ceilingPercent: number
-  dayEndsAt: string
 }
 
 export interface UsageLimit {

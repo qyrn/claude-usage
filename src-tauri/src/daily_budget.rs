@@ -1,4 +1,4 @@
-use crate::timestamp::{format_iso, from_unix_seconds, parse_iso, unix_seconds};
+use crate::timestamp::{parse_iso, unix_seconds};
 use crate::usage::UsageLimit;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -12,7 +12,6 @@ const DAYS_PER_WEEK: i64 = 7;
 #[serde(rename_all = "camelCase")]
 pub struct DailyBudget {
     pub ceiling_percent: f64,
-    pub day_ends_at: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -26,7 +25,6 @@ struct WeekDay {
     reset_minute: i64,
     index: i64,
     remaining_days: i64,
-    ends_at: i64,
 }
 
 fn week_day(resets_at: &str, now: i64) -> Option<WeekDay> {
@@ -40,7 +38,6 @@ fn week_day(resets_at: &str, now: i64) -> Option<WeekDay> {
         reset_minute: reset.div_euclid(60),
         index: DAYS_PER_WEEK - remaining_days,
         remaining_days,
-        ends_at: reset - (remaining_days - 1) * SECONDS_PER_DAY,
     })
 }
 
@@ -106,7 +103,6 @@ impl DailyBudgetTracker {
             let start_percent = self.starts[&limit.kind].start_percent;
             limit.daily_budget = Some(DailyBudget {
                 ceiling_percent: ceiling_for(start_percent, day.remaining_days),
-                day_ends_at: format_iso(from_unix_seconds(day.ends_at)),
             });
         }
         if changed {
@@ -136,7 +132,6 @@ mod tests {
         let mut limits = [weekly(30.0)];
         tracker.annotate(&mut limits, morning);
         let budget = limits[0].daily_budget.clone().unwrap();
-        assert_eq!(budget.day_ends_at, "2026-12-14T07:00:00Z");
         assert!((budget.ceiling_percent - 41.666).abs() < 0.01);
 
         let evening = parse_iso("2026-12-13T22:00:00Z").unwrap();
@@ -156,7 +151,6 @@ mod tests {
         let mut next_day = [weekly(40.0)];
         tracker.annotate(&mut next_day, parse_iso("2026-12-14T07:30:00Z").unwrap());
         let budget = next_day[0].daily_budget.clone().unwrap();
-        assert_eq!(budget.day_ends_at, "2026-12-15T07:00:00Z");
         assert!((budget.ceiling_percent - 52.0).abs() < 0.01);
     }
 }
