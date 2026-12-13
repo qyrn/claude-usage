@@ -37,7 +37,7 @@ function buildContextMenu(): Menu {
   return Menu.buildFromTemplate([
     { label: 'Rafraîchir', click: () => void monitor.refresh() },
     {
-      label: 'Lancer au démarrage de Windows',
+      label: 'Lancer au démarrage',
       type: 'checkbox',
       enabled: app.isPackaged,
       checked: isAutoStartEnabled(),
