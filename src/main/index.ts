@@ -8,6 +8,8 @@ import { createUsageMonitor } from './usageMonitor'
 
 let tray: Tray | null = null
 let panel: PanelWindow | null = null
+let shownIconKey = ''
+let shownTooltip = ''
 
 function tooltipFor(state: UsageState): string {
   if (!state.snapshot) return `Claude : ${state.error?.message ?? 'chargement...'}`
@@ -17,9 +19,20 @@ function tooltipFor(state: UsageState): string {
 }
 
 function renderState(state: UsageState): void {
-  const sessionPercent = state.snapshot ? (sessionLimitOf(state.snapshot)?.percent ?? null) : null
-  tray?.setImage(renderTrayIcon(sessionPercent, screen.getPrimaryDisplay().scaleFactor))
-  tray?.setToolTip(tooltipFor(state))
+  if (tray) {
+    const sessionPercent = state.snapshot ? (sessionLimitOf(state.snapshot)?.percent ?? null) : null
+    const scaleFactor = screen.getPrimaryDisplay().scaleFactor
+    const iconKey = `${sessionPercent}@${scaleFactor}`
+    if (iconKey !== shownIconKey) {
+      shownIconKey = iconKey
+      tray.setImage(renderTrayIcon(sessionPercent, scaleFactor))
+    }
+    const tooltip = tooltipFor(state)
+    if (tooltip !== shownTooltip) {
+      shownTooltip = tooltip
+      tray.setToolTip(tooltip)
+    }
+  }
   panel?.window.webContents.send(IpcChannel.state, state)
 }
 
