@@ -3,6 +3,7 @@ use crate::tray_menu::{MenuAction, MenuEntry, menu_entries};
 use ksni::TrayMethods;
 use tauri::{AppHandle, PhysicalPosition};
 
+const TRAY_TITLE: &str = "Usage Claude";
 const LEGACY_ELECTRON_TRAY_ID: &str = "claude-usage_status_icon_1";
 
 struct UsageTray {
@@ -17,7 +18,7 @@ impl ksni::Tray for UsageTray {
     }
 
     fn title(&self) -> String {
-        "Claude Usage".into()
+        TRAY_TITLE.into()
     }
 
     fn icon_pixmap(&self) -> Vec<ksni::Icon> {
@@ -26,7 +27,7 @@ impl ksni::Tray for UsageTray {
 
     fn tool_tip(&self) -> ksni::ToolTip {
         ksni::ToolTip {
-            title: "Claude Usage".into(),
+            title: TRAY_TITLE.into(),
             description: self.tooltip.clone(),
             ..Default::default()
         }
